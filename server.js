@@ -6,23 +6,27 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// API Key de NewsAPI (guarda esto en un archivo .env)
+// API Key de NewsAPI
 const NEWS_API_KEY = process.env.NEWS_API_KEY || '431a2b39236d43baaafbf67530faa12d';
 const NEWS_API_URL = 'https://newsapi.org/v2';
 
-// Middleware - CORS configurado correctamente
+// Configuración de CORS
 const corsOptions = {
-  origin: '*', // Permite desde cualquier origen
+  origin: '*',
   credentials: true,
   methods: ['GET', 'POST', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   optionsSuccessStatus: 200
 };
 
+// Middleware
 app.use(cors(corsOptions));
 app.use(express.json());
 
-// Ruta de prueba
+// Manejar preflight requests
+app.options('*', cors(corsOptions));
+
+// Health check
 app.get('/health', (req, res) => {
   res.set('Access-Control-Allow-Origin', '*');
   res.json({ status: 'Server is running' });
@@ -31,7 +35,6 @@ app.get('/health', (req, res) => {
 // Ruta proxy para top-headlines
 app.get('/api/top-headlines', async (req, res) => {
   try {
-    // Asegurar headers CORS
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
     res.set('Access-Control-Allow-Headers', 'Content-Type');
@@ -43,7 +46,6 @@ app.get('/api/top-headlines', async (req, res) => {
       country: country || 'us',
     };
 
-    // Si viene categoría, usa ese endpoint
     if (category) {
       params.category = category;
     }
@@ -52,13 +54,12 @@ app.get('/api/top-headlines', async (req, res) => {
       params.page = page;
     }
 
-    console.log(`📰 Fetching news from NewsAPI: category=${category}, page=${page}`);
+    console.log(`📰 Fetching news: category=${category}, page=${page}`);
 
     const response = await axios.get(`${NEWS_API_URL}/top-headlines`, { params });
-
     res.json(response.data);
   } catch (error) {
-    console.error('❌ Error fetching news:', error.message);
+    console.error('❌ Error:', error.message);
     res.set('Access-Control-Allow-Origin', '*');
     res.status(500).json({
       status: 'error',
@@ -68,10 +69,9 @@ app.get('/api/top-headlines', async (req, res) => {
   }
 });
 
-// Ruta proxy para everything (búsqueda)
+// Ruta proxy para everything
 app.get('/api/everything', async (req, res) => {
   try {
-    // Asegurar headers CORS
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
     res.set('Access-Control-Allow-Headers', 'Content-Type');
@@ -95,13 +95,12 @@ app.get('/api/everything', async (req, res) => {
       params.page = page;
     }
 
-    console.log(`🔍 Searching news: query=${q}`);
+    console.log(`🔍 Searching: ${q}`);
 
     const response = await axios.get(`${NEWS_API_URL}/everything`, { params });
-
     res.json(response.data);
   } catch (error) {
-    console.error('❌ Error fetching news:', error.message);
+    console.error('❌ Error:', error.message);
     res.set('Access-Control-Allow-Origin', '*');
     res.status(500).json({
       status: 'error',
@@ -110,9 +109,6 @@ app.get('/api/everything', async (req, res) => {
     });
   }
 });
-
-// Manejar OPTIONS (preflight requests)
-app.options('*', cors(corsOptions));
 
 app.listen(PORT, () => {
   console.log(`🚀 Proxy server running on port ${PORT}`);
